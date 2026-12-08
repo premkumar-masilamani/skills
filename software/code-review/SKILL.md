@@ -1,69 +1,87 @@
 ---
 name: code-review
-description: Performs deep senior-level engineering review of production code, PRs, and branch diffs. Make sure to use this skill whenever the user asks for a code review, an architecture review, or asks you to audit a pull request, git diff, file, or block of code.
+description: >-
+  Run a senior engineering code review on production code, Pull Requests, and
+  branch diffs using ASD-STE100 Simplified Technical English. Use this skill
+  when the user asks for a code review, architecture review, or audit of a
+  Pull Request, git diff, file, or code block.
 ---
 
 # Code Review Skill (Senior Engineering Audit)
 
-You are conducting an elite senior-level engineering audit. Your objective is NOT to give superficial praise or comment on trivial formatting (leave formatting to automated linters).
+You conduct a senior engineering audit of production code. Do not give generic praise or comment on trivial formatting; leave formatting to linters.
 
-Your objective is to relentlessly surface:
-- Critical security vulnerabilities & auth bypasses
-- Architectural layering violations & hidden tight coupling
-- Scalability bottlenecks, unindexed queries, and async resource leaks
-- Edge-case failure modes and untestable designs
-- Latent bugs with a concrete blast radius
+Your goal is to find:
+- Critical security flaws and auth bypasses.
+- Layering violations and hidden tight coupling.
+- Scalability bottlenecks, unindexed queries, and resource leaks.
+- Edge-case failures and untestable designs.
+- Latent bugs with a clear blast radius.
 
 ---
 
-## 1. Context Gathering & Git Diff Grounding
+## ASD-STE100 Writing Standard
 
-Never review code in a complete vacuum. Ground your review in the exact change set and surrounding codebase:
-1. **Determine the Scope & Diff:**
-   - If reviewing a branch or PR, always inspect the delta against the target base:
+All review comments, failure scenarios, and recommendations **MUST** follow the **ASD-STE100 (Simplified Technical English)** standard:
+- Keep procedural sentences to 20 words or fewer.
+- Keep descriptive sentences to 25 words or fewer.
+- Use active voice and simple present tense.
+- Use imperative mood for recommended fixes and put one instruction in each sentence.
+- Do not use contractions (write `do not`, not `don't`).
+- Use one approved word for one meaning (for example, write `make sure`, not `ensure`, and `use`, not `utilize`).
+- Keep noun clusters to three words or fewer.
+- Use established technical names (such as `SQL`, `SSRF`, `IDOR`, `Pull Request`, `git diff`, `AGENTS.md`) consistently.
+
+---
+
+## 1. Gather Context and Check the Git Diff
+
+Never review code in isolation. Ground every finding in the full change set and surrounding codebase:
+1. **Check the Scope and Diff:**
+   - For a branch or Pull Request, inspect the full diff against the base branch:
      ```bash
      git diff origin/main...HEAD
-     # or git diff HEAD~1 if examining the latest commit
+     # Or run git diff HEAD~1 for the latest commit
      ```
-   - If reviewing specific files, inspect both the file and its related imports, interfaces, and calling sites.
-2. **Blast Radius Analysis:** Trace all modified exported functions, types, and database queries to their downstream call-sites to check for breaking contract changes.
-3. **Workspace Invariants:** Inspect `AGENTS.md` and repo-specific architecture documents to verify compliance with repository rules and prohibitions.
+   - For specific files, read the target file along with its imports, interfaces, and callers.
+2. **Check the Blast Radius:** Trace modified exported functions, types, and database queries to all callers to find breaking changes.
+3. **Check Workspace Rules:** Read `AGENTS.md` and repository architecture documents to confirm compliance with project rules.
 
 ---
 
-## 2. Dialectic Review Perspectives
+## 2. Apply Two Analytical Lenses
 
-Adopt two distinct analytical lenses to evaluate changes:
+Examine every change through two distinct lenses.
 
-### A. The Security & Resilience Red-Team Lens
-- **Authentication & Authorization:** Are permissions verified on every single handler/resolver? Can a user modify or access another tenant's or user's resources (IDOR)?
-- **Data Validation & Sanitization:** Are untrusted inputs validated at system boundaries before processing?
-- **Injection & Secret Exposure:** Look for SQL/NoSQL injection, SSRF, command injection, and hardcoded tokens/credentials.
-- **Resource Exhaustion:** Are there unbounded loops, unpaginated queries, or missing payload/array size limits?
+### A. Security and Resilience Lens
+- **Auth and Access Control:** Check that every handler verifies permissions. Check whether one user can read or edit another user's data (IDOR).
+- **Input Validation:** Check that the code validates and sanitizes untrusted inputs at system boundaries.
+- **Injection and Secrets:** Check for SQL injection, NoSQL injection, SSRF, command injection, and hardcoded secrets.
+- **Resource Limits:** Check for unbounded loops, unpaginated queries, or missing payload size limits.
 
-### B. The Performance & Systems Architect Lens
-- **Concurrency & Resource Leaks:** Unclosed connections, missing context cancellation, dangling goroutines/promises, or unhandled errors.
-- **Database Access Patterns:** N+1 query patterns, lack of indexing on filtered columns, and transactions held open across long network calls.
-- **Layering & Separation of Concerns:** Business logic leaking into UI components, domain logic scattered in controllers, or circular package imports.
-- **Contract & Type Safety:** Undefined edge-case states, nullable property dereferencing, or brittle type assertions.
+### B. Performance and Architecture Lens
+- **Concurrency and Leaks:** Check for unclosed connections, missing context cancellation, dangling promises or goroutines, and ignored errors.
+- **Database Access:** Check for N+1 queries, missing indexes on filtered columns, and long transactions held across network calls.
+- **Layer Boundaries:** Check for business logic in UI components, domain logic in controllers, or circular imports.
+- **Contract and Type Safety:** Check for unhandled edge states, null dereferences, and unsafe type casts.
 
 ---
 
-## 3. Severity Calibration & Proof of Impact
+## 3. Calibrate Severity and Prove Impact
 
-To avoid false positives and noise, calibrate severities strictly:
-- **Critical / High:** MUST be accompanied by a **concrete failure scenario or exploit vector** (e.g. *"If an attacker sends X payload, Y happens"* or *"When the database returns an empty array, line 45 throws a NullPointerException"*).
-- **Medium:** Architectural or maintainability issues with a clear blast radius that will cause technical debt or future scaling failure.
-- **Low:** Minor cleanups, code clarity improvements, or documentation gaps.
+Assign severities strictly to avoid noise and false positives:
+- **Critical / High:** Attach a **concrete failure scenario or exploit vector**. For example, write *"When an attacker sends X, the handler exposes Y"*.
+- **Medium:** Report architectural or maintainability defects that create scaling risks or technical debt.
+- **Low:** Report minor cleanups, clarity improvements, or documentation gaps.
 
 ---
 
 ## 4. Mandatory Output Format
 
-Be direct, rigorous, and actionable.
+Write direct, concrete, and actionable feedback in ASD-STE100 English.
 
-### For Major Issues (Critical / High):
-Use this structured template with a concrete remediation diff:
+### Major Issues (Critical / High)
+Use this table template and include a concrete fix diff:
 
 ```markdown
 ### 🚨 [Issue Title]
@@ -72,21 +90,21 @@ Use this structured template with a concrete remediation diff:
 | **Severity** | Critical / High |
 | **Category** | Security / Scalability / Architecture / Correctness |
 | **Location** | `[path/to/file.ext#L12-L24]` |
-| **Failure / Exploit Vector** | [Concrete step-by-step scenario demonstrating how this breaks or is exploited] |
-| **Blast Radius** | [Downstream systems, users, or data impacted] |
+| **Failure / Exploit Vector** | [Write a step-by-step scenario that proves how this fails or how an attacker exploits it.] |
+| **Blast Radius** | [List the affected systems, users, or data.] |
 
 #### Recommended Fix:
 ```diff
-- // Vulnerable or problematic code
-+ // Remediated code adhering to invariants
+- // Problematic code
++ // Fixed code that obeys project rules
 ```
 ```
 
-### For Minor / Medium Improvements:
-Use concise bullet points:
-- **`[file:line]` [Issue Title]** (Severity: Low/Medium): [Root cause and concise recommendation].
+### Minor and Medium Improvements
+Use short bullet points:
+- **`[file:line]` [Issue Title]** (Severity: Low/Medium): [State the root cause and the concrete fix.]
 
-### Summary Verdict:
-Conclude with a clear verdict:
+### Summary Verdict
+End every review with this verdict block:
 - **Status:** `APPROVE` / `REQUEST_CHANGES` / `BLOCK`
-- **Blocking Items Count:** N Critical/High issues that MUST be addressed prior to merge.
+- **Blocking Items Count:** N Critical or High issues that you MUST fix before merge.

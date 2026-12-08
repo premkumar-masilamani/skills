@@ -1,12 +1,31 @@
 ---
 name: implement-github-story-interactive
 description: >-
-  Interactive, pair-programming feature implementation workflow driven by formal AI specifications (Spec-Driven Development / SDD). Guides the user through issue selection, codebase research, interactive implementation plan review and approval, test-driven red-green-refactor, quality gates, Pull Request creation, and user-approved learning persistence to AGENTS.md.
+  Run an interactive, pair-programming feature implementation from a GitHub
+  issue specification. Guide the user through issue selection, codebase
+  research, plan approval, TDD, quality gates, Pull Request creation, and
+  approved AGENTS.md updates in ASD-STE100 Simplified Technical English.
 ---
 
 # Implement Story Skill (Interactive Edition)
 
-This skill guides the agent in an interactive, collaborative feature implementation workflow driven by formal AI specifications (Spec-Driven Development / SDD). In this interactive mode, the agent pairs closely with the user, seeking approval at critical checkpoints before modifying code or persisting rules.
+This skill guides the agent through an interactive feature implementation driven by a formal GitHub specification (Spec-Driven Development / SDD).
+
+The agent works closely with the user and asks for approval at key gates before it writes code or updates `AGENTS.md`.
+
+---
+
+## ASD-STE100 Writing Standard
+
+All generated documents **MUST** follow the **ASD-STE100 (Simplified Technical English)** standard. This applies to the Implementation Plan, Pull Request description, `walkthrough.md`, and `AGENTS.md` updates:
+- Keep procedural sentences to 20 words or fewer.
+- Keep descriptive sentences to 25 words or fewer.
+- Use active voice and simple present tense.
+- Use imperative mood for instructions and put one instruction in each sentence.
+- Do not use contractions (write `do not`, not `don't`).
+- Use one approved word for one meaning (for example, write `make sure`, not `ensure`, and `use`, not `utilize`).
+- Keep noun clusters to three words or fewer.
+- Use established technical names (such as `GitHub`, `Pull Request`, `TDD`, `API`, `AGENTS.md`) consistently.
 
 ---
 
@@ -14,149 +33,164 @@ This skill guides the agent in an interactive, collaborative feature implementat
 
 ```mermaid
 flowchart TD
-    A[Issue Selection / Ingestion] --> B[Step 1: Workspace Rule Ingestion]
-    B --> C[Step 2: Spec Deconstruction & Research Subagent]
-    C --> D[Step 3: Interactive Implementation Plan Artifact]
-    D --> E{User Approved Plan?}
-    E -- Needs Changes --> D
-    E -- Approved --> F[Step 4: Branch & TDD Red-Green-Refactor]
-    F --> G[Step 5: Quality Gate & Code Review Loop]
-    G --> H[Step 6: Atomic Commits & Pull Request]
-    H --> I[Step 7: Walkthrough & Present Learnings]
-    I --> J{User Approved Learnings?}
-    J -- Yes --> K[Step 8: Persist Learnings to AGENTS.md]
-    J -- No / Edit --> I
+    A[Step 1: Read Rules and Select Issue] --> B[Step 2: Analyze Spec and Research Codebase]
+    B --> C[Step 3: Write Implementation Plan Artifact]
+    C --> D{User Approved Plan?}
+    D -- Needs Changes --> C
+    D -- Approved --> E[Step 4: Create Branch and Run TDD]
+    E --> F[Step 5: Run Quality Gate and Code Review]
+    F --> G[Step 6: Commit and Create Pull Request]
+    G --> H[Step 7: Write Walkthrough and Propose Learnings]
+    H --> I{User Approved Learnings?}
+    I -- Yes --> J[Step 8: Update AGENTS.md]
+    I -- No / Edit --> H
 ```
 
-### 1. Workspace Rule Ingestion & Issue Selection
-- **Pre-flight Rule Check:** Before doing anything, inspect the workspace root `AGENTS.md` and any submodule `AGENTS.md` (e.g. `backend/.agents/AGENTS.md`, `frontend/.agents/AGENTS.md`, `database/.agents/AGENTS.md`). Strictly internalize and obey project rules (e.g., test/lint commands, branch conventions, and prohibitions such as never applying database migrations manually or committing secrets).
-- Verify the GitHub CLI (`gh`) is installed and authenticated.
-- **Issue Ingestion:**
-  - If the user specified an issue number (e.g. `/implement-github-story-interactive #42`), fetch that issue directly.
-  - Otherwise, fetch open issues: `gh issue list --limit 10`.
-  - Present the list to the user and ask them to select the issue to implement.
-  - **Fallback:** If no open issues exist, invoke the `write-github-story` skill to gather requirements and create one first.
+---
 
-### 2. Spec Deconstruction & Research Subagent Delegation
-- Read the full issue description: `gh issue view <issue-id>`.
-- **Deconstruct the AI Specification:**
-  - Extract the in-scope **Goals** and explicitly respect the **Non-Goals (Out of Scope)** to prevent scope creep.
-  - Extract the **Acceptance Criteria** and construct a **Traceability Matrix** (mapping each criterion directly to an anticipated test scenario).
+### Step 1: Read Workspace Rules and Select an Issue
+- Read the root `.agents/AGENTS.md` (or `AGENTS.md`) file before you start any work.
+- Read any submodule `AGENTS.md` files (for example, `backend/.agents/AGENTS.md`, `frontend/.agents/AGENTS.md`, `database/.agents/AGENTS.md`).
+- Obey all project rules, test commands, lint commands, and restrictions. Do not run manual migrations or commit secrets.
+- Make sure the GitHub CLI (`gh`) is installed and authenticated.
+- Select the target issue:
+  - If the user gave an issue number (for example, `/implement-github-story-interactive #42`), read that issue directly.
+  - Otherwise, list open issues with `gh issue list --limit 10` and ask the user to choose one.
+  - If no open issues exist, invoke the `write-github-story` skill to create a specification first.
+
+---
+
+### Step 2: Analyze the Specification and Research the Codebase
+- Read the full GitHub issue with `gh issue view <issue-id>`.
+- Analyze the specification:
+  - Separate in-scope **Goals** from out-of-scope **Non-Goals** to prevent scope creep.
+  - Extract every **Acceptance Criterion** and map each one to a test case in a **Traceability Matrix**.
   - Extract API contracts, database schema requirements, and non-functional requirements (NFRs).
-- **Delegate Research to a Subagent:**
-  - Launch a `research` subagent to thoroughly explore the codebase without cluttering the parent context.
-  - The subagent must identify:
-    - Target files to create or modify across frontend, backend, and database modules.
-    - Existing architectural patterns, shared services, and UI components to reuse.
-    - Test harness patterns, mock factories, fixtures, and existing test utilities.
-    - Submodule-specific guidelines or constraints from local `.agents/AGENTS.md` files.
+- Delegate codebase exploration to a `research` subagent so the main context stays clean.
+- Ask the `research` subagent to find:
+  - Files to create or edit across frontend, backend, and database modules.
+  - Existing patterns, shared services, and UI components to reuse.
+  - Test frameworks, mock factories, fixtures, and helper utilities.
+  - Submodule rules in local `.agents/AGENTS.md` files.
 
-### 3. Interactive Implementation Plan Artifact
-Using the research subagent's findings, generate a detailed **Implementation Plan** artifact (`write_to_file` in the artifact directory with `ArtifactMetadata` and `RequestFeedback: true`).
+---
 
-The plan **MUST** contain:
-1. **Summary & Scope:** Brief overview referencing the issue, goals, and explicit non-goals.
+### Step 3: Write the Interactive Implementation Plan Artifact
+Create an **Implementation Plan** artifact in the conversation artifact directory. Use `write_file` with `ArtifactMetadata` and `RequestFeedback: true`.
+
+Write the plan in ASD-STE100 English. The plan **MUST** include:
+1. **Summary and Scope:** Reference the issue, the in-scope goals, and the explicit non-goals.
 2. **Spec Traceability Matrix:**
-   | Acceptance Criterion | Implementation Task | Test File & Scenario |
+   | Acceptance Criterion | Implementation Task | Test File and Scenario |
    | --- | --- | --- |
-   | [Given X, When Y, Then Z] | [Target logic / endpoint] | [Unit/Integration Test] |
+   | [Given X, When Y, Then Z] | [Target logic or endpoint] | [Unit or integration test] |
 3. **Phased Roadmap:**
-   - **Phase 1: Test Harness & Contract Mocks:** Define test fixtures, mock data, and initial failing tests.
-   - **Phase 2: Data Models & Migrations:** Schema definitions, entities, or migration scripts *(Note: Obey repo rules—e.g. write migration scripts only, do NOT apply them if forbidden!)*.
-   - **Phase 3: Core Business Logic & APIs:** Services, controllers, validation, and error handling.
-   - **Phase 4: Frontend UI & State Machine:** Components, state management, idle/loading/empty/error states.
-   - **Phase 5: Verification & Quality Gates:** Test execution, linting, and self-review audit.
-4. **File Breakdown:** Explicit list of files to create, modify, or delete.
+   - **Phase 1: Test Harness and Contract Mocks:** Define test fixtures, mocks, and initial failing tests.
+   - **Phase 2: Data Models and Migrations:** Define schemas, entities, or migration scripts. Obey repo migration rules.
+   - **Phase 3: Core Business Logic and APIs:** Implement services, controllers, validation, and error handling.
+   - **Phase 4: Frontend UI and State Machine:** Implement components, state stores, and all UI states (`idle`, `loading`, `empty`, `error`).
+   - **Phase 5: Verification and Quality Gates:** Run tests, run linters, and run code review.
+4. **File Breakdown:** List all files to create, edit, or delete.
 
 > [!CRITICAL]
-> **Approval Gate:** Present the plan artifact to the user. **Do not write any implementation code** until the user explicitly approves the plan. If the user provides feedback, revise the plan artifact and seek confirmation again.
+> **Approval Gate:** Show the plan artifact to the user and wait for approval. Do not write any code until the user approves the plan. If the user asks for changes, update the plan and ask again.
 
-### 4. Implementation & Spec-Driven TDD Loop
-Once the user approves the plan:
+---
 
-#### Step A: Branch Creation
-- Ensure you are working from a clean, updated base branch:
-  ```bash
-  git checkout main
-  git pull
-  git checkout -b feature/issue-<id>-<short-description>
-  ```
+### Step 4: Create the Branch and Run the TDD Loop
+Start this step only after the user approves the plan.
 
-#### Step B: Test-Driven Red-Green-Refactor
-- Follow a contract-driven TDD loop:
-  1. **Red:** Write failing unit/integration tests directly derived from the Acceptance Criteria test vectors and edge cases.
-  2. **Green:** Implement minimal, clean code to satisfy the tests and API contracts.
-  3. **Refactor:** Clean up code, remove duplication, and ensure adherence to architectural layers.
-- Cover all specified scenarios: happy path, validation failures, edge cases, and error states.
+#### Step 4A: Create the Feature Branch
+Create a clean branch from `main`:
+```bash
+git checkout main
+git pull
+git checkout -b feature/issue-<id>-<short-description>
+```
 
-#### Step C: Format, Lint, and Static Analysis
-- Run the repository's linter and formatter (e.g. `make lint`, `npm run lint`).
-- Fix any formatting or lint warnings immediately.
+#### Step 4B: Run Red-Green-Refactor TDD
+Follow this contract-driven TDD loop:
+1. **Red:** Write failing unit and integration tests from the Acceptance Criteria and edge cases.
+2. **Green:** Write minimal, clean code to pass all tests and satisfy the API contracts.
+3. **Refactor:** Remove duplicate code and follow architectural layer boundaries.
 
-#### Step D: Full Test Suite Verification
-- Run the full test suite (e.g. `make test`, `npm test`).
-- Ensure 100% of tests pass and verify that existing functionality was not broken by regression.
+Cover all scenarios: happy paths, validation errors, edge cases, and error states.
 
-### 5. Multi-Dimensional Quality Gate & Self-Review Loop
-- Inspect changes via `git diff` to ensure:
-  - No leftover debugging statements (`console.log`, `System.out.println`, `pdb`).
-  - No secrets, tokens, or environment files are staged.
-  - No unintended changes or file renames occurred.
-- **Invoke the `code-review` skill:** Conduct an engineering audit assessing:
-  - Architecture & Layering
-  - Scalability & Resource Leaks
-  - Maintainability & Coupling
-  - Security & Input Validation
-  - Test Coverage & Boundary Assertions
-- Review output from `code-review`:
-  - **High / Critical issues:** MUST be fixed immediately.
-  - **Maintainability suggestions:** Refactor where appropriate.
-- Re-run lints and tests after all fixes until zero issues remain.
+#### Step 4C: Run Format, Lint, and Static Analysis
+- Run the repository linter and formatter (for example, `make lint` or `npm run lint`).
+- Fix all format and lint warnings immediately.
 
-### 6. Atomic Commits & Pull Request Creation
-- Stage and commit code using conventional commit messages (e.g. `feat(auth): implement reset password flow (Closes #42)`).
-- Push the branch:
+#### Step 4D: Run the Full Test Suite
+- Run the full test suite (for example, `make test` or `npm test`).
+- Make sure 100% of tests pass and no existing features break.
+
+---
+
+### Step 5: Run the Quality Gate and Code Review
+- Inspect all changes with `git diff` and make sure the diff contains:
+  - Zero debug statements (`console.log`, `System.out.println`, `pdb`).
+  - Zero secrets, tokens, or `.env` files.
+  - Zero unintended edits or file renames.
+- Invoke the `code-review` skill to audit:
+  - Architecture and layering.
+  - Scalability and resource leaks.
+  - Maintainability and coupling.
+  - Security and input validation.
+  - Test coverage and boundary assertions.
+- Fix findings from `code-review`:
+  - Fix all **High** and **Critical** issues immediately.
+  - Apply maintainability improvements where helpful.
+- Run linters and tests again until zero issues remain.
+
+---
+
+### Step 6: Commit Changes and Create the Pull Request
+- Stage and commit code with a conventional commit message (for example, `feat(auth): implement reset password flow (Closes #42)`).
+- Push the feature branch to remote:
   ```bash
   git push -u origin feature/issue-<id>-<short-description>
   ```
-- Generate a structured Pull Request body in a temporary file (e.g. `/tmp/pr_body.md`):
+- Write the Pull Request description in `/tmp/pr_body.md` using ASD-STE100 English:
   ```markdown
   ## Description
   Closes #<id>
-  
-  [Summary of changes and problem solved]
+
+  [Summarize the changes and the problem they solve in active voice.]
 
   ## Key Architectural Decisions
-  - [Architectural choice / design pattern used]
+  - [Describe each design choice in one clear sentence.]
 
-  ## Verification & Acceptance Criteria Matrix
+  ## Verification and Acceptance Criteria Matrix
   - [x] Given [criterion 1] -> Covered in `[test_file]`
   - [x] Given [criterion 2] -> Covered in `[test_file]`
 
   ## Quality Checks
-  - [x] Lint & formatting passed
-  - [x] All unit & integration tests passed
-  - [x] Engineering code review passed
+  - [x] Lint and formatting passed.
+  - [x] All unit and integration tests passed.
+  - [x] Engineering code review passed.
   ```
 - Create the Pull Request:
   ```bash
   gh pr create --title "<Issue Title>" --body-file /tmp/pr_body.md
   ```
-- Print the created PR URL.
+- Print the Pull Request URL for the user.
 
-### 7. Final Walkthrough & Gathering Reusable Learnings
-- Create a `walkthrough.md` artifact summarizing:
-  - All changes made and files modified.
-  - Verification evidence (test run results, linter output).
-  - Direct link to the created PR.
-- Conduct a retrospective on the implementation:
-  - Extract reusable engineering guidelines, architectural invariants, framework quirks, test fixture conventions, or database rules learned during this task.
-  - Present the walkthrough and gathered learnings to the user for review.
+---
 
-### 8. Persisting Approved Learnings
-- Once the user approves the gathered learnings:
-  - **Submodule Resolution:** Check if the repository is a multimodule project (e.g., separate `backend/`, `frontend/`, `database/` directories containing their own `.agents/AGENTS.md` or `AGENTS.md` files).
-  - If changes were confined to a specific submodule, update that submodule's `AGENTS.md` (e.g., `backend/.agents/AGENTS.md` or `backend/AGENTS.md`).
-  - If changes were cross-cutting or no submodule `AGENTS.md` exists, update the root `AGENTS.md`.
-  - Append the new learnings cleanly, matching the tone and format of existing entries.
-  - Keep the addition concise and high-signal (respecting the 24KB rule file limit).
+### Step 7: Write the Walkthrough and Gather Learnings
+- Create a `walkthrough.md` artifact in ASD-STE100 English that lists:
+  - All changes and modified files.
+  - Verification results from tests and linters.
+  - The direct link to the Pull Request.
+- Collect reusable engineering rules, architectural invariants, framework quirks, test fixture rules, or database rules found during this task.
+- Show the walkthrough and proposed learnings to the user and ask for approval.
+
+---
+
+### Step 8: Save Approved Learnings to `AGENTS.md`
+Update `AGENTS.md` only after the user approves the proposed learnings:
+- Check if the repository has submodule rule files (for example, `backend/.agents/AGENTS.md`, `frontend/.agents/AGENTS.md`, `database/.agents/AGENTS.md`).
+- If changes stayed inside one submodule, update that submodule's `AGENTS.md` file.
+- If changes crossed modules or no submodule file exists, update the root `AGENTS.md` file.
+- Write the new rules in ASD-STE100 English and match the format of existing entries.
+- Keep the addition short so the rule file stays under the 24 KB limit.
